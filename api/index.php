@@ -28,40 +28,9 @@ foreach ([
     putenv("$key=$value");
 }
 
-if (isset($_GET['debug'])) {
-    header('Content-Type: text/plain');
-    ini_set('display_errors', 1);
-    error_reporting(E_ALL);
-
-    try {
-        require __DIR__ . '/../vendor/autoload.php';
-        $app = require __DIR__ . '/../bootstrap/app.php';
-        $app->useStoragePath('/tmp/storage');
-        echo "PHP " . PHP_VERSION . "\n";
-        echo "pdo_pgsql: " . (extension_loaded('pdo_pgsql') ? 'yes' : 'NO') . "\n";
-        echo "APP_KEY set: " . (getenv('APP_KEY') ? 'yes' : 'NO') . "\n\n";
-
-        foreach ([
-            \Illuminate\Foundation\Bootstrap\LoadEnvironmentVariables::class,
-            \Illuminate\Foundation\Bootstrap\LoadConfiguration::class,
-            \Illuminate\Foundation\Bootstrap\RegisterFacades::class,
-            \Illuminate\Foundation\Bootstrap\RegisterProviders::class,
-            \Illuminate\Foundation\Bootstrap\BootProviders::class,
-        ] as $step) {
-            try {
-                $app->bootstrapWith([$step]);
-                echo "OK    $step\n";
-            } catch (Throwable $e) {
-                echo "FAIL  $step\n";
-                echo get_class($e) . ': ' . $e->getMessage() . "\n";
-                echo $e->getFile() . ':' . $e->getLine() . "\n";
-                break;
-            }
-        }
-    } catch (Throwable $e) {
-        echo get_class($e) . ': ' . $e->getMessage() . "\n" . $e->getFile() . ':' . $e->getLine();
-    }
-    exit;
-}
+// Stop Laravel from treating "/api" as the base URL
+$_SERVER['SCRIPT_NAME']     = '/index.php';
+$_SERVER['PHP_SELF']        = '/index.php';
+$_SERVER['SCRIPT_FILENAME'] = __DIR__ . '/../public/index.php';
 
 require __DIR__ . '/../public/index.php';
