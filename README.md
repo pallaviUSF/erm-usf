@@ -27,7 +27,7 @@ The admin file manager accepts up to 10 documents, 10 images, and 10 videos in o
 
 ## Public File Storage
 
-Profile photos and folder files use Laravel's local `public` disk (`storage/app/public`). Profile photo URLs are served through the app so every page uses the same `profile_photo_url` field. Local uploads are suitable for development, but Vercel's serverless filesystem is temporary and does not guarantee that uploads persist across instances or deployments. A persistent storage service will be needed before relying on uploaded files in production.
+Folder files use Laravel's local `public` disk (`storage/app/public`). Profile photos use that disk by default for local development and Vercel Blob on Vercel. Connect a **public Vercel Blob** store to the project, enable its `BLOB_READ_WRITE_TOKEN` environment variable, and set `PROFILE_PHOTO_STORAGE=vercel_blob` in Vercel. Profile-photo URLs use the Blob's public URL, which works across serverless instances. Keep the token server-side and never expose it through a `VITE_` variable. Existing local profile photos must be uploaded again after enabling Blob storage.
 
 ## Input Validation
 

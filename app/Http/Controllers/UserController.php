@@ -13,6 +13,7 @@ use App\Models\Todo;
 use App\Models\TodoHistory;
 use App\Models\User;
 use App\Repositories\UserInterface;
+use App\Services\ProfilePhotoStorage;
 use App\Services\SecurityValidator;
 use App\Services\UserPasswordSetupService;
 use Illuminate\Http\Request;
@@ -30,7 +31,8 @@ class UserController extends Controller
 {
     public function __construct(
         protected UserInterface $userRepository,
-        protected UserPasswordSetupService $passwordSetup
+        protected UserPasswordSetupService $passwordSetup,
+        protected ProfilePhotoStorage $profilePhotoStorage
     ) {}
 
     /**
@@ -115,11 +117,7 @@ class UserController extends Controller
         unset($validated['profile_photo']);
 
         if ($uploadedPhoto) {
-            $photoPath = $uploadedPhoto->store('profile-photos', 'public');
-            if (!$photoPath) {
-                return $this->failureResponse('Unable to save profile photo. Please try again.', 500);
-            }
-            $validated['profile_photo_path'] = $photoPath;
+            $validated['profile_photo_path'] = $this->profilePhotoStorage->store($uploadedPhoto);
         }
 
         $user = $this->userRepository->create($validated);
@@ -213,16 +211,12 @@ class UserController extends Controller
         $previousPhotoPath = $existingUser->profile_photo_path;
 
         if ($uploadedPhoto) {
-            $photoPath = $uploadedPhoto->store('profile-photos', 'public');
-            if (!$photoPath) {
-                return $this->failureResponse('Unable to save profile photo. Please try again.', 500);
-            }
-            $validated['profile_photo_path'] = $photoPath;
+            $validated['profile_photo_path'] = $this->profilePhotoStorage->store($uploadedPhoto);
         }
 
         $user = $this->userRepository->update($id, $validated);
         if ($uploadedPhoto && $previousPhotoPath) {
-            Storage::disk('public')->delete($previousPhotoPath);
+            $this->profilePhotoStorage->delete($previousPhotoPath);
         }
 
         return $this->successResponse('User Updated Successfully', [
@@ -1355,18 +1349,14 @@ class UserController extends Controller
 
         $previousPhotoPath = $authUser->profile_photo_path;
         if ($uploadedPhoto) {
-            $photoPath = $uploadedPhoto->store('profile-photos', 'public');
-            if (!$photoPath) {
-                return $this->failureResponse('Unable to save profile photo. Please try again.', 500);
-            }
-            $validated['profile_photo_path'] = $photoPath;
+            $validated['profile_photo_path'] = $this->profilePhotoStorage->store($uploadedPhoto);
         }
 
         // Explicitly maintain existing role and status (cannot be self-elevated)
         $authUser->update($validated);
 
         if ($uploadedPhoto && $previousPhotoPath) {
-            Storage::disk('public')->delete($previousPhotoPath);
+            $this->profilePhotoStorage->delete($previousPhotoPath);
         }
 
         return $this->successResponse('Profile updated successfully', [

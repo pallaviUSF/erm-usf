@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ProfilePhotoStorage;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -74,7 +75,15 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function getProfilePhotoUrlAttribute(): ?string
     {
-        if (!$this->profile_photo_path || !Storage::disk('public')->exists($this->profile_photo_path)) {
+        if (!$this->profile_photo_path) {
+            return null;
+        }
+
+        if (app(ProfilePhotoStorage::class)->isVercelBlobUrl($this->profile_photo_path)) {
+            return $this->profile_photo_path;
+        }
+
+        if (!Storage::disk('public')->exists($this->profile_photo_path)) {
             return null;
         }
 

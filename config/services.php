@@ -22,6 +22,14 @@ return [
         'key' => env('RESEND_API_KEY'),
     ],
 
+    'profile_photo_storage' => [
+        'driver' => env('PROFILE_PHOTO_STORAGE', env('VERCEL') ? 'vercel_blob' : 'local'),
+    ],
+
+    'vercel_blob' => [
+        'token' => env('BLOB_READ_WRITE_TOKEN'),
+    ],
+
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),
