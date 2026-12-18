@@ -502,13 +502,9 @@ class TodoController extends Controller
 
         $authUser = auth()->user();
         $isAdmin = $this->isAdmin();
-        // if (!$isAdmin) {
-        //     if (($userIds && array_diff($userIds, [$authUser->id]))
-        //         || (!empty($validated['user_id']) && (int) $validated['user_id'] !== (int) $authUser->id)) {
-        //         abort(403);
-        //     }
+        if (!$isAdmin) {
             $userIds = [(int) $authUser->id];
-        // }
+        }
 
         // When admin creates a task, validate that at least one user is assigned
         if ($isAdmin && empty($userIds)) {
@@ -523,8 +519,10 @@ class TodoController extends Controller
 
         $primaryUserId = !empty($userIds) ? $userIds[0] : null;
 
-        $status = $validated['status'] ?? ($validated['completed'] ?? false ? 'completed' : 'pending');
-        $completed = ($status === 'completed') || (bool) ($validated['completed'] ?? false);
+        $status = $isAdmin
+            ? 'pending'
+            : ($validated['status'] ?? (($validated['completed'] ?? false) ? 'completed' : 'pending'));
+        $completed = !$isAdmin && ($status === 'completed' || (bool) ($validated['completed'] ?? false));
 
         $uploadedFiles = $request->file('attachments', []);
         $storedPaths = [];

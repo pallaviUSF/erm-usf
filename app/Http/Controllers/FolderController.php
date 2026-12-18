@@ -66,6 +66,25 @@ class FolderController extends Controller
         abort_unless($this->isAdmin() || (int) $file->user_id === (int) auth()->id(), 403);
     }
 
+    private function resolvePublicFilePath(FolderFile $file): string
+    {
+        $disk = Storage::disk('public');
+        if ($file->file_path && $disk->exists($file->file_path)) {
+            return $file->file_path;
+        }
+
+        if ($file->url) {
+            $urlPath = parse_url($file->url, PHP_URL_PATH);
+            $filename = basename(is_string($urlPath) ? $urlPath : $file->url);
+            $legacyPath = 'uploads/' . $filename;
+            if ($disk->exists($legacyPath)) {
+                return $legacyPath;
+            }
+        }
+
+        abort(404, 'File not found on server.');
+    }
+
     /**
      * API: Get dynamic folders and files map for a specific user
      */
@@ -1144,21 +1163,7 @@ class FolderController extends Controller
         $this->authorizeFile($file);
 
         $disk = Storage::disk('public');
-        $targetPath = null;
-        if ($file->file_path && $disk->exists($file->file_path)) {
-            $targetPath = $file->file_path;
-        } elseif ($file->url) {
-            $filename = basename($file->url);
-            if ($disk->exists('uploads/' . $filename)) {
-                $targetPath = 'uploads/' . $filename;
-            }
-        }
-
-        if (!$targetPath) {
-            abort(404, 'File not found on server.');
-        }
-
-        $fullPath = $disk->path($targetPath);
+        $targetPath = $this->resolvePublicFilePath($file);
         $mimeType = $disk->mimeType($targetPath) ?: 'application/octet-stream';
         if (!in_array($mimeType, self::PREVIEWABLE_MIMES, true)) {
             return response()->view('files.unsupported-preview', [
@@ -1169,11 +1174,10 @@ class FolderController extends Controller
             ]);
         }
 
-        return response()->file($fullPath, [
-            'Content-Disposition' => 'inline',
+        return $disk->response($targetPath, $file->name ?: basename($targetPath), [
             'Content-Type' => $mimeType,
             'X-Content-Type-Options' => 'nosniff',
-        ]);
+        ], 'inline');
     }
 
     /**
@@ -1185,26 +1189,11 @@ class FolderController extends Controller
         $this->authorizeFile($file);
 
         $disk = Storage::disk('public');
-        $targetPath = null;
-        if ($file->file_path && $disk->exists($file->file_path)) {
-            $targetPath = $file->file_path;
-        } elseif ($file->url) {
-            $filename = basename($file->url);
-            if ($disk->exists('uploads/' . $filename)) {
-                $targetPath = 'uploads/' . $filename;
-            }
-        }
+        $targetPath = $this->resolvePublicFilePath($file);
 
-        if (!$targetPath) {
-            abort(404, 'File not found on server.');
-        }
-
-        $fullPath = $disk->path($targetPath);
-
-        return response()->file($fullPath, [
-            'Content-Disposition' => 'inline',
+        return $disk->response($targetPath, $file->name ?: basename($targetPath), [
             'Access-Control-Allow-Origin' => '*',
-        ]);
+        ], 'inline');
     }
 
     /**
@@ -1216,23 +1205,9 @@ class FolderController extends Controller
         $this->authorizeFile($file);
 
         $disk = Storage::disk('public');
-        $targetPath = null;
-        if ($file->file_path && $disk->exists($file->file_path)) {
-            $targetPath = $file->file_path;
-        } elseif ($file->url) {
-            $filename = basename($file->url);
-            if ($disk->exists('uploads/' . $filename)) {
-                $targetPath = 'uploads/' . $filename;
-            }
-        }
-
-        if (!$targetPath) {
-            abort(404, 'File not found on server.');
-        }
-
-        $fullPath = $disk->path($targetPath);
+        $targetPath = $this->resolvePublicFilePath($file);
         $downloadName = $file->name ?: basename($targetPath);
 
-        return response()->download($fullPath, $downloadName);
+        return $disk->download($targetPath, $downloadName);
     }
 }

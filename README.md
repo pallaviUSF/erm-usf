@@ -25,6 +25,10 @@ Laravel is accessible, powerful, and provides tools required for large, robust a
 
 The admin file manager accepts up to 10 documents, 10 images, and 10 videos in one request, with a maximum of 50 MB per file. Configure the PHP runtime and any reverse proxy/web server to accept up to 30 files and request bodies up to 1536 MB (for example: `upload_max_filesize=50M`, `post_max_size=1536M`, `max_file_uploads=30`, and an appropriate request-body limit such as Nginx `client_max_body_size 1536m`). These settings are deployment-specific and are not changed by Laravel.
 
+## Public File Storage
+
+The local `public` filesystem is suitable for development but is ephemeral on serverless hosts such as Vercel. Configure `FILESYSTEM_DISK=s3` and the `AWS_*` variables in the deployment environment to persist profile photos and folder files. Set `AWS_URL` to a public bucket/CDN base URL when using a custom domain, and ensure the bucket or CDN allows public reads for these public files. Existing local uploads are not copied automatically; migrate them to the configured bucket while preserving their stored paths.
+
 ## Input Validation
 
 Country calling codes are maintained once in `resources/js/constants/countryCodes.js` and shared by the registration, profile, and admin user forms. First and last names, folder names, subfolder names, and file names cannot begin with a digit. Folder and subfolder names are limited to 30 characters; file names are limited to 100 characters. Pincodes accept 5–10 letters and/or digits.
