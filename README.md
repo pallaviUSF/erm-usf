@@ -27,7 +27,7 @@ The admin file manager accepts up to 10 documents, 10 images, and 10 videos in o
 
 ## Public File Storage
 
-The local `public` filesystem is suitable for development but is ephemeral on serverless hosts such as Vercel. Configure `FILESYSTEM_DISK=s3` and the `AWS_*` variables in the deployment environment to persist profile photos and folder files. Set `AWS_URL` to a public bucket/CDN base URL when using a custom domain, and ensure the bucket or CDN allows public reads for these public files. Existing local uploads are not copied automatically; migrate them to the configured bucket while preserving their stored paths.
+Profile photos and folder files use Laravel's local `public` disk (`storage/app/public`). Profile photo URLs are served through the app so every page uses the same `profile_photo_url` field. Local uploads are suitable for development, but Vercel's serverless filesystem is temporary and does not guarantee that uploads persist across instances or deployments. A persistent storage service will be needed before relying on uploaded files in production.
 
 ## Input Validation
 

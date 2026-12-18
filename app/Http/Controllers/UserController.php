@@ -180,6 +180,24 @@ class UserController extends Controller
         ]);
     }
 
+    public function showProfilePhoto($id)
+    {
+        $user = User::findOrFail($id);
+        abort_unless($user->profile_photo_path, 404);
+
+        $disk = Storage::disk('public');
+        abort_unless($disk->exists($user->profile_photo_path), 404);
+
+        $mimeType = $disk->mimeType($user->profile_photo_path);
+        abort_unless(is_string($mimeType) && str_starts_with($mimeType, 'image/'), 404);
+
+        return $disk->response($user->profile_photo_path, basename($user->profile_photo_path), [
+            'Content-Type' => $mimeType,
+            'Cache-Control' => 'public, max-age=3600',
+            'X-Content-Type-Options' => 'nosniff',
+        ], 'inline');
+    }
+
     /**
      * API: Update user
      */

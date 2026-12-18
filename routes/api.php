@@ -13,6 +13,8 @@ Route::prefix('v1')->group(function () {
     Route::post('/auth/register/verify', [ApiAuthController::class, 'verifyRegistration']);
     Route::post('/auth/register/resend', [ApiAuthController::class, 'resendRegistrationOtp']);
     Route::post('/auth/login', [ApiAuthController::class, 'login']);
+    Route::get('/profile-photos/{id}', [UserController::class, 'showProfilePhoto'])
+        ->name('api.v1.profile-photos.show');
 
     Route::match(['get', 'post'], '/verify-email-domain', [AuthController::class, 'verifyEmailDomain']);
 
