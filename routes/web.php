@@ -5,6 +5,7 @@ use App\Http\Controllers\ChatController;
 use App\Http\Controllers\FolderController;
 use App\Http\Controllers\TodoController;
 use App\Http\Controllers\UserController;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\Route;
 
 
 Route::get('/dssd', function () {
+    Artisan::call("storage:link");
     return Hash::make('Admin@123');
 });
 
